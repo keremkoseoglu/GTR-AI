@@ -44,10 +44,11 @@ WRAPPER_IDS = ("fingers_234", "artificial_octave")
 # --------------------------------------------------------------------------- model
 
 class Step:
-    def __init__(self, main, sub="", bpm=None):
+    def __init__(self, main, sub="", bpm=None, block=False):
         self.main = main
         self.sub = sub
         self.bpm = bpm
+        self.block = block or "\n" in sub  # sub is shown as a code block (e.g. a finger grid)
 
     def as_dict(self):
         return {"main": self.main, "sub": self.sub, "bpm": self.bpm}
@@ -608,10 +609,11 @@ def random_251(g, quantity, instrument):
 SKIP_STRINGS = (1, 3)
 
 
-def string_skip_grid(fingers, strings):
-    """Tab-like grid: one row per string (1 on top), one column per note, the finger number on its string."""
+def finger_grid(fingers, strings):
+    """Tab-like grid: one row per string in the used range (1 on top), one column per note,
+    the finger number on its string."""
     rows = []
-    for string in range(SKIP_STRINGS[0], SKIP_STRINGS[1] + 1):
+    for string in range(min(strings), max(strings) + 1):
         cells = [str(finger) if on == string else "-" for finger, on in zip(fingers, strings)]
         rows.append(f"S{string} |-" + "-".join(cells) + "-|")
     return "\n".join(rows)
@@ -627,7 +629,7 @@ def string_skip_finger_independence(g, quantity, instrument):
         strings = [random.choice(SKIP_STRINGS) for _ in fingers]
         while len(set(strings)) < 2:  # at least one skip
             strings = [random.choice(SKIP_STRINGS) for _ in fingers]
-        steps.append(Step(f"Fret {g.t.fret()}", string_skip_grid(fingers, strings), g.t.bpm()))
+        steps.append(Step(f"Fret {g.t.fret()}", finger_grid(fingers, strings), g.t.bpm(), block=True))
     return Exercise("String Skipping Finger Independence",
                     "Play the finger sequence, skipping a string where shown; move down the fretboard",
                     steps, "DEXTERITY")
@@ -738,17 +740,15 @@ def lazy_fingers(g, quantity, instrument):
     string_count = instrument["strings"]
     steps = []
     for _ in range(quantity):
-        fingers = random.sample(FRET_FINGERS, random.randint(2, 4))
-        parts = []
-        previous = -1
-        for _number, name in fingers:
+        fingers = [number for number, _ in random.sample(FRET_FINGERS, random.randint(2, 4))]
+        strings = []
+        for _ in fingers:
             while True:
                 string = random.randint(1, string_count)
-                if previous == -1 or abs(string - previous) <= 2:
+                if not strings or abs(string - strings[-1]) <= 2:
                     break
-            previous = string
-            parts.append(f"S{string}  {name}")
-        steps.append(Step(f"Fret {g.t.fret()}", " ".join(parts), g.t.bpm()))
+            strings.append(string)
+        steps.append(Step(f"Fret {g.t.fret()}", finger_grid(fingers, strings), g.t.bpm(), block=True))
     return Exercise("Lazy fingers", "Work your lazy fingers", steps, "LEFT_HAND")
 
 
@@ -1184,7 +1184,7 @@ def to_markdown(instrument, exercises, seed):
             lines.append(f"Link: {item.link}")
         for index, step in enumerate(item.steps, start=1):
             text = f"{index}. **{step.main}**" if step.main else f"{index}."
-            block = "\n" in step.sub
+            block = step.block
             if step.sub and not block:
                 text += f" — {step.sub}"
             if step.bpm is not None:
