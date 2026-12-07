@@ -94,10 +94,10 @@ def my_exercise(g, quantity, instrument):
 
 ## Deploying
 
-After a change, zip the folder (without `.git` and `dist`) and upload it on claude.ai under **Settings → Capabilities → Skills**, replacing the old version. New chats use the new version.
+After a change, run `./build.sh` and upload `dist/kk-gtr.skill` on claude.ai under **Settings → Capabilities → Skills** (on the existing skill: upload a new version). A `.skill` file is a zip of the skill folder. New chats use the new version.
 
 ```bash
-./build.sh        # creates dist/kk-gtr.zip
+./build.sh        # creates dist/kk-gtr.skill
 ```
 
 ## Differences from the app
