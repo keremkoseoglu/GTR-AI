@@ -34,6 +34,7 @@ Use `--list` to see exercise ids and categories (for example, "skip metronome st
 
 - Show the script's markdown as it is: headings, steps, BPMs and links. You may tidy layout, but keep every value.
 - `Link:` lines: render as a clickable link.
+- Code blocks under a step (for example the string-skipping finger grid: rows are strings, top row is string 1, numbers are fingers) stay as code blocks so the columns line up.
 - Steps with a BPM: the user sets their own metronome to that tempo. There is no app integration.
 - Below the workout, add a one-line legend only for chord symbols that appear: `-` minor, `^` maj7, `0` half-diminished, `-^7` minor-major 7, `alt` altered, `aug` augmented, `(P1)/(P3)/(P5)` start the chord from its root/3rd/5th.
 - Keep commentary short. Explain an exercise only when asked. The exercise texts are the user's own shorthand, so if you are unsure what one means, say so instead of guessing.

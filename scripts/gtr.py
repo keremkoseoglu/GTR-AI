@@ -591,6 +591,48 @@ def finger_independence(g, quantity, instrument):
     return Exercise("Finger independence", "Play sequence, moving some fingers", steps, "LEFT_HAND")
 
 
+@exercise("random_251", "DEXTERITY")
+def random_251(g, quantity, instrument):
+    if not is_instrument(instrument):
+        return None
+    tuning = instrument.get("tuning") or [f"#{n}" for n in range(instrument["strings"], 0, -1)]
+    steps = []
+    for _ in range(quantity):
+        text = f"{g.t.note()} {random.choice(['Major', 'Minor'])} 2-5-1"
+        if has_strings(instrument):
+            text += f" on {random.choice(tuning)} string"
+        steps.append(Step(text, "", g.t.bpm()))
+    return Exercise("Random 2-5-1", "Play a 2-5-1 pattern of your choice", steps, "DEXTERITY")
+
+
+SKIP_STRINGS = (1, 3)
+
+
+def string_skip_grid(fingers, strings):
+    """Tab-like grid: one row per string (1 on top), one column per note, the finger number on its string."""
+    rows = []
+    for string in range(SKIP_STRINGS[0], SKIP_STRINGS[1] + 1):
+        cells = [str(finger) if on == string else "-" for finger, on in zip(fingers, strings)]
+        rows.append(f"S{string} |-" + "-".join(cells) + "-|")
+    return "\n".join(rows)
+
+
+@exercise("string_skip_finger_independence", "DEXTERITY")
+def string_skip_finger_independence(g, quantity, instrument):
+    if not has_strings(instrument) or instrument["strings"] < SKIP_STRINGS[1]:
+        return None
+    steps = []
+    for _ in range(quantity):
+        fingers = random.sample([number for number, _ in FRET_FINGERS], 4)
+        strings = [random.choice(SKIP_STRINGS) for _ in fingers]
+        while len(set(strings)) < 2:  # at least one skip
+            strings = [random.choice(SKIP_STRINGS) for _ in fingers]
+        steps.append(Step(f"Fret {g.t.fret()}", string_skip_grid(fingers, strings), g.t.bpm()))
+    return Exercise("String Skipping Finger Independence",
+                    "Play the finger sequence, skipping a string where shown; move down the fretboard",
+                    steps, "DEXTERITY")
+
+
 @exercise("fingers_234", "DEXTERITY")
 def fingers_234(g, quantity, instrument):
     if not is_instrument(instrument):
@@ -1142,11 +1184,14 @@ def to_markdown(instrument, exercises, seed):
             lines.append(f"Link: {item.link}")
         for index, step in enumerate(item.steps, start=1):
             text = f"{index}. **{step.main}**" if step.main else f"{index}."
-            if step.sub:
+            block = "\n" in step.sub
+            if step.sub and not block:
                 text += f" — {step.sub}"
             if step.bpm is not None:
                 text += f" — {step.bpm} BPM"
             lines.append(text)
+            if block:  # multi-line sub (e.g. a tab grid): indented code block under the list item
+                lines += ["", "   ```", *(f"   {row}" for row in step.sub.split("\n")), "   ```"]
     return "\n".join(lines)
 
 
